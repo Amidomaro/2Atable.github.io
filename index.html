@@ -736,7 +736,6 @@
         let maxFirstMultiplier = 10;
         let correctAnswers = 0;
         let sessionStartTime = null;
-        let currentDifficultyTotalCells = 0;
 
         let players = [];
         let currentPlayerId = null;
@@ -797,6 +796,8 @@
             const total = getTotalCellsForDifficulty(difficulty);
             const key = `${playerName}_${difficulty}`;
             
+            // Всегда сохраняем новую запись, даже если она хуже
+            // Но если есть запись лучше, сохраняем лучшую
             if (rating[key]) {
                 const existing = rating[key];
                 const isBetter = (errors < existing.errors) || 
@@ -813,6 +814,7 @@
                         date: new Date().toLocaleString('ru-RU')
                     };
                 }
+                // Если не лучше — ничего не меняем
             } else {
                 rating[key] = {
                     player: playerName,
@@ -865,6 +867,7 @@
             `;
             entries.forEach((entry, index) => {
                 const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : '';
+                const isComplete = entry.correct === entry.total;
                 html += `
                     <tr>
                         <td>${medal || (index + 1)}</td>
@@ -872,7 +875,7 @@
                         <td>${entry.difficulty}</td>
                         <td>${entry.time}</td>
                         <td>${entry.errors}</td>
-                        <td>${entry.correct}/${entry.total}</td>
+                        <td>${entry.correct}/${entry.total}${!isComplete ? ' ⚠️' : ''}</td>
                         <td>${entry.date || '—'}</td>
                     </tr>
                 `;
@@ -965,7 +968,8 @@
                     return a.time.localeCompare(b.time);
                 });
                 ratingEntries.forEach((entry, index) => {
-                    text += `#${index + 1}  ${entry.player}  |  Сл.${entry.difficulty}  |  ${entry.time}  |  Ошибок:${entry.errors}  |  ${entry.correct}/${entry.total}\n`;
+                    const isComplete = entry.correct === entry.total;
+                    text += `#${index + 1}  ${entry.player}  |  Сл.${entry.difficulty}  |  ${entry.time}  |  Ошибок:${entry.errors}  |  ${entry.correct}/${entry.total}${!isComplete ? ' (прервано)' : ''}\n`;
                 });
             }
 
@@ -1195,6 +1199,27 @@
             return `${m}:${s}`;
         }
 
+        function finishGame() {
+            if (sessionStartTime) {
+                const time = formatTime(seconds);
+                const totalCells = getTotalActiveCells();
+                const playerName = players.find(p => p.id === currentPlayerId)?.name || 'Неизвестно';
+                
+                saveHistory({
+                    player: playerName,
+                    difficulty: maxFirstMultiplier,
+                    time: time,
+                    errors: errorCount,
+                    correct: correctAnswers,
+                    total: totalCells
+                });
+                
+                saveRatingEntry(playerName, maxFirstMultiplier, time, errorCount, correctAnswers);
+                
+                sessionStartTime = null;
+            }
+        }
+
         function updateUI() {
             const filled = countFilled();
             const total = getTotalActiveCells();
@@ -1210,43 +1235,24 @@
                 clearRowColHighlight();
                 document.querySelectorAll('.drop-zone.highlight').forEach(td => td.classList.remove('highlight'));
 
-                if (sessionStartTime) {
-                    const time = formatTime(seconds);
-                    const totalCells = getTotalActiveCells();
-                    const playerName = players.find(p => p.id === currentPlayerId)?.name || 'Неизвестно';
-                    
-                    saveHistory({
-                        player: playerName,
-                        difficulty: maxFirstMultiplier,
-                        time: time,
-                        errors: errorCount,
-                        correct: correctAnswers,
-                        total: totalCells
-                    });
-                    
-                    saveRatingEntry(playerName, maxFirstMultiplier, time, errorCount, correctAnswers);
-                    
-                    sessionStartTime = null;
-                }
+                finishGame();
                 currentPlayerDisplay.innerHTML = `<span class="empty">🏆 Игра завершена!</span>`;
             } else if (errorCount >= MAX_ERRORS) {
                 statusMsg.textContent = `💥 Слишком много ошибок (${MAX_ERRORS}). Таблица сброшена!`;
                 statusMsg.style.color = '#b13e3e';
-                if (sessionStartTime) {
-                    const time = formatTime(seconds);
-                    const totalCells = getTotalActiveCells();
-                    const playerName = players.find(p => p.id === currentPlayerId)?.name || 'Неизвестно';
-                    saveHistory({
-                        player: playerName,
-                        difficulty: maxFirstMultiplier,
-                        time: time,
-                        errors: errorCount,
-                        correct: correctAnswers,
-                        total: totalCells
-                    });
-                    sessionStartTime = null;
-                }
-                setTimeout(() => { resetGame(); }, 1000);
+                
+                // Сохраняем результат даже при ошибках
+                finishGame();
+                
+                // Завершаем игру
+                if (isTimerRunning) stopTimer();
+                gameActive = false;
+                startBtn.disabled = false;
+                startBtn.textContent = '▶ Старт';
+                
+                setTimeout(() => { 
+                    resetGame();
+                }, 1500);
             } else {
                 statusMsg.textContent = gameActive ? 'Перетащите или дважды кликните по числу' : 'Нажмите «Старт» для начала';
                 statusMsg.style.color = '#1d385a';
@@ -1508,7 +1514,6 @@
             }
 
             maxFirstMultiplier = parseInt(difficultySelect.value, 10);
-            currentDifficultyTotalCells = getTotalCellsForDifficulty(maxFirstMultiplier);
             gridData = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
             errorCount = 0;
             correctAnswers = 0;
