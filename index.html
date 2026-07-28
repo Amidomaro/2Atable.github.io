@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Таблица умножения — цифры можно использовать多次</title>
+    <title>Таблица умножения — двойной клик + сложность</title>
     <style>
         * {
             box-sizing: border-box;
@@ -19,7 +19,7 @@
             padding: 20px;
         }
         .game-container {
-            max-width: 860px;
+            max-width: 900px;
             width: 100%;
             background: rgba(255, 255, 255, 0.75);
             backdrop-filter: blur(6px);
@@ -33,6 +33,7 @@
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
+            gap: 10px;
             margin-bottom: 12px;
         }
         h1 {
@@ -57,7 +58,7 @@
         .top-controls {
             display: flex;
             align-items: center;
-            gap: 14px;
+            gap: 12px;
             flex-wrap: wrap;
         }
         .timer-box {
@@ -69,8 +70,32 @@
             font-weight: 600;
             letter-spacing: 1px;
             box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-            min-width: 100px;
+            min-width: 90px;
             text-align: center;
+        }
+        .difficulty-select {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #eef3fc;
+            padding: 4px 12px 4px 16px;
+            border-radius: 60px;
+            border: 1px solid #c8d4e6;
+        }
+        .difficulty-select label {
+            font-weight: 600;
+            color: #1a2b4a;
+            font-size: 0.9rem;
+        }
+        .difficulty-select select {
+            padding: 6px 10px;
+            border-radius: 40px;
+            border: 1px solid #bccde4;
+            background: white;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            outline: none;
         }
         .start-btn {
             background: #1a6b3c;
@@ -85,10 +110,7 @@
             transition: 0.15s;
             border: 1px solid #ffffff60;
         }
-        .start-btn:hover {
-            background: #0f552f;
-            transform: scale(1.02);
-        }
+        .start-btn:hover { background: #0f552f; transform: scale(1.02); }
         .start-btn:active { transform: scale(0.96); }
         .start-btn:disabled {
             opacity: 0.6;
@@ -112,7 +134,7 @@
 
         .table-wrapper {
             overflow-x: auto;
-            margin: 16px 0 22px;
+            margin: 16px 0 18px;
             border-radius: 28px;
             background: #ffffffcc;
             padding: 6px 4px 4px 6px;
@@ -131,9 +153,9 @@
             padding: 0;
             text-align: center;
             vertical-align: middle;
-            min-width: 46px;
-            height: 50px;
-            font-size: 1.15rem;
+            min-width: 44px;
+            height: 48px;
+            font-size: 1.1rem;
             font-weight: 500;
             color: #1a2b4a;
             background-color: white;
@@ -175,12 +197,8 @@
             background: #cfe2ff !important;
             box-shadow: inset 0 0 0 2px #2a6bb0;
         }
-        td.row-highlight {
-            background: #e8f0fe !important;
-        }
-        td.col-highlight {
-            background: #e8f0fe !important;
-        }
+        td.row-highlight { background: #e8f0fe !important; }
+        td.col-highlight { background: #e8f0fe !important; }
         td.drop-zone.highlight.row-highlight.col-highlight {
             background: #cfe2ff !important;
             box-shadow: inset 0 0 0 3px #2a6bb0;
@@ -190,22 +208,22 @@
         .answers-pool {
             background: #eef3fc;
             border-radius: 60px;
-            padding: 18px 20px;
-            margin-top: 6px;
+            padding: 14px 18px;
+            margin-top: 4px;
             display: flex;
             flex-wrap: wrap;
             justify-content: center;
             align-items: center;
-            gap: 12px 16px;
-            min-height: 76px;
+            gap: 10px 14px;
+            min-height: 68px;
             box-shadow: inset 0 4px 8px rgba(0,0,0,0.02), 0 6px 12px rgba(0, 20, 30, 0.06);
             border: 1px solid #ffffffcc;
         }
         .answer-tag {
             background: white;
-            padding: 10px 20px;
+            padding: 8px 18px;
             border-radius: 60px;
-            font-size: 1.2rem;
+            font-size: 1.15rem;
             font-weight: 600;
             color: #142b47;
             box-shadow: 0 4px 8px rgba(0,0,0,0.02), 0 2px 4px rgba(0,20,30,0.06);
@@ -213,23 +231,24 @@
             cursor: grab;
             user-select: none;
             transition: 0.12s;
-            min-width: 44px;
+            min-width: 40px;
             text-align: center;
         }
         .answer-tag:active { cursor: grabbing; opacity: 0.5; }
         .answer-tag.dragging { opacity: 0.2; transform: scale(0.94); }
-        /* Больше не блокируем цифры — они всегда активны */
-        .answer-tag.used {
-            /* просто визуальный маркер, но всё ещё перетаскиваемый */
-            opacity: 0.9;
-            background: #f0f4fc;
+        .answer-tag.clickable {
+            cursor: pointer;
+        }
+        .answer-tag.clickable:hover {
+            background: #dce4f0;
+            transform: scale(1.05);
         }
 
         .status-area {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-top: 18px;
+            margin-top: 16px;
             flex-wrap: wrap;
             gap: 10px;
         }
@@ -250,11 +269,21 @@
             border-radius: 40px;
             font-size: 0.95rem;
         }
+        .errors {
+            font-weight: 600;
+            color: #b13e3e;
+            background: #ffe1de;
+            padding: 4px 18px;
+            border-radius: 40px;
+            font-size: 0.95rem;
+        }
         @media (max-width: 600px) {
             .game-container { padding: 16px 12px; }
-            th, td { min-width: 32px; height: 38px; font-size: 0.9rem; }
-            .answer-tag { padding: 6px 12px; font-size: 1rem; min-width: 36px; }
+            th, td { min-width: 30px; height: 36px; font-size: 0.85rem; }
+            .answer-tag { padding: 5px 12px; font-size: 1rem; min-width: 32px; }
             .timer-box { font-size: 1.1rem; padding: 4px 14px; min-width: 70px; }
+            .difficulty-select { padding: 2px 8px 2px 12px; }
+            .difficulty-select select { padding: 4px 6px; font-size: 0.85rem; }
         }
     </style>
 </head>
@@ -264,9 +293,24 @@
     <div class="header">
         <h1>
             ✦ Таблица умножения
-            <small>цифры можно использовать多次</small>
+            <small>двойной клик</small>
         </h1>
         <div class="top-controls">
+            <div class="difficulty-select">
+                <label>Сложность</label>
+                <select id="difficultySelect">
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                    <option value="7">7</option>
+                    <option value="8">8</option>
+                    <option value="9">9</option>
+                    <option value="10" selected>10</option>
+                </select>
+            </div>
             <div class="timer-box" id="timerDisplay">00:00</div>
             <button class="start-btn" id="startBtn">▶ Старт</button>
             <button class="reset-btn" id="resetBtn">⟳ Сброс</button>
@@ -281,7 +325,10 @@
 
     <div class="status-area">
         <span class="message" id="statusMessage">Нажмите «Старт» для начала</span>
-        <span class="progress" id="progressDisplay">0 / 100</span>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+            <span class="errors" id="errorsDisplay">❌ 0 / 3</span>
+            <span class="progress" id="progressDisplay">0 / 100</span>
+        </div>
     </div>
 </div>
 
@@ -289,62 +336,99 @@
     (function(){
         const SIZE = 10;
         let gridData = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+        let errorCount = 0;
+        const MAX_ERRORS = 3;
+        let gameActive = false;
+        let isTimerRunning = false;
+        let timerInterval = null;
+        let seconds = 0;
+        let currentHighlightRow = -1;
+        let currentHighlightCol = -1;
+
+        // Ограничение по первому множителю (сложность)
+        let maxFirstMultiplier = 10;
 
         const tableEl = document.getElementById('multiplication-table');
         const poolEl = document.getElementById('answers-pool');
         const statusMsg = document.getElementById('statusMessage');
         const progressEl = document.getElementById('progressDisplay');
+        const errorsEl = document.getElementById('errorsDisplay');
         const timerDisplay = document.getElementById('timerDisplay');
         const startBtn = document.getElementById('startBtn');
         const resetBtn = document.getElementById('resetBtn');
-
-        let timerInterval = null;
-        let seconds = 0;
-        let isTimerRunning = false;
-        let gameActive = false;
-
-        let currentHighlightRow = -1;
-        let currentHighlightCol = -1;
+        const difficultySelect = document.getElementById('difficultySelect');
 
         function getProduct(row, col) { return (row + 1) * (col + 1); }
 
-        function isGridComplete() {
+        // Проверяем, входит ли ячейка в выбранную сложность (по первому множителю)
+        function isCellActive(row, col) {
+            return (row + 1) <= maxFirstMultiplier;
+        }
+
+        // Получаем список активных ячеек (которые нужно заполнять)
+        function getActiveCells() {
+            const cells = [];
             for (let r = 0; r < SIZE; r++) {
                 for (let c = 0; c < SIZE; c++) {
-                    if (gridData[r][c] === null) return false;
+                    if (isCellActive(r, c)) {
+                        cells.push({ row: r, col: c });
+                    }
                 }
+            }
+            return cells;
+        }
+
+        function getTotalActiveCells() {
+            return getActiveCells().length;
+        }
+
+        function isGridComplete() {
+            const active = getActiveCells();
+            for (let { row, col } of active) {
+                if (gridData[row][col] === null) return false;
             }
             return true;
         }
 
         function countFilled() {
             let count = 0;
-            for (let r = 0; r < SIZE; r++) {
-                for (let c = 0; c < SIZE; c++) {
-                    if (gridData[r][c] !== null) count++;
-                }
+            const active = getActiveCells();
+            for (let { row, col } of active) {
+                if (gridData[row][col] !== null) count++;
             }
             return count;
         }
 
         function updateUI() {
             const filled = countFilled();
-            progressEl.textContent = `${filled} / 100`;
+            const total = getTotalActiveCells();
+            progressEl.textContent = `${filled} / ${total}`;
+            errorsEl.textContent = `❌ ${errorCount} / ${MAX_ERRORS}`;
+
             if (isGridComplete()) {
-                statusMsg.textContent = '🎉 Поздравляем! Вся таблица заполнена!';
+                statusMsg.textContent = '🎉 Поздравляем! Все ячейки заполнены!';
                 statusMsg.style.color = '#1a6b3c';
                 if (isTimerRunning) stopTimer();
                 gameActive = false;
                 startBtn.disabled = true;
                 clearRowColHighlight();
+                document.querySelectorAll('.drop-zone.highlight').forEach(td => td.classList.remove('highlight'));
+            } else if (errorCount >= MAX_ERRORS) {
+                statusMsg.textContent = `💥 Слишком много ошибок (${MAX_ERRORS}). Таблица сброшена!`;
+                statusMsg.style.color = '#b13e3e';
+                // Автоматический сброс
+                setTimeout(() => {
+                    resetGame();
+                }, 800);
             } else {
-                statusMsg.textContent = gameActive ? 'Перетащите ответ в подсвеченную ячейку' : 'Нажмите «Старт» для начала';
+                statusMsg.textContent = gameActive ? 'Перетащите или дважды кликните по числу' : 'Нажмите «Старт» для начала';
                 statusMsg.style.color = '#1d385a';
             }
-            highlightRandomEmpty();
+            if (errorCount < MAX_ERRORS && gameActive) {
+                highlightRandomEmpty();
+            }
         }
 
-        // --- Очистка подсветки строки и столбца ---
         function clearRowColHighlight() {
             document.querySelectorAll('.row-highlight, .col-highlight')
                 .forEach(el => el.classList.remove('row-highlight', 'col-highlight'));
@@ -352,11 +436,11 @@
             currentHighlightCol = -1;
         }
 
-        // --- Подсветка строки и столбца ---
         function highlightRowAndColumn(row, col) {
             clearRowColHighlight();
             if (!gameActive) return;
             if (isGridComplete()) return;
+            if (errorCount >= MAX_ERRORS) return;
 
             const rowHeader = tableEl.querySelector(`tr:nth-child(${row + 2}) th:first-child`);
             if (rowHeader) rowHeader.classList.add('row-highlight');
@@ -383,7 +467,6 @@
             currentHighlightCol = col;
         }
 
-        // --- Случайная подсветка одной пустой ячейки ---
         function highlightRandomEmpty() {
             document.querySelectorAll('.drop-zone.highlight')
                 .forEach(td => td.classList.remove('highlight'));
@@ -391,14 +474,14 @@
 
             if (!gameActive) return;
             if (isGridComplete()) return;
+            if (errorCount >= MAX_ERRORS) return;
 
             const emptyCells = [];
-            for (let r = 0; r < SIZE; r++) {
-                for (let c = 0; c < SIZE; c++) {
-                    if (gridData[r][c] === null) {
-                        const td = getCellElement(r, c);
-                        if (td) emptyCells.push({ row: r, col: c, element: td });
-                    }
+            const active = getActiveCells();
+            for (let { row, col } of active) {
+                if (gridData[row][col] === null) {
+                    const td = getCellElement(row, col);
+                    if (td) emptyCells.push({ row, col, element: td });
                 }
             }
 
@@ -413,12 +496,12 @@
             return tableEl.querySelector(`td[data-row="${row}"][data-col="${col}"]`);
         }
 
-        // --- Зеркальное заполнение ---
+        // --- Зеркальное заполнение (только для активных ячеек) ---
         function fillMirror(row, col, value) {
             const mirrorRow = col;
             const mirrorCol = row;
             if (mirrorRow < SIZE && mirrorCol < SIZE) {
-                if (gridData[mirrorRow][mirrorCol] === null) {
+                if (isCellActive(mirrorRow, mirrorCol) && gridData[mirrorRow][mirrorCol] === null) {
                     gridData[mirrorRow][mirrorCol] = value;
                     const td = getCellElement(mirrorRow, mirrorCol);
                     if (td) {
@@ -430,26 +513,58 @@
             }
         }
 
-        // --- Панель ответов (всегда все числа, всегда активны) ---
+        // --- Заполнение ячейки ---
+        function fillCell(row, col, value) {
+            const td = getCellElement(row, col);
+            if (!td) return false;
+            if (td.classList.contains('filled')) return false;
+            if (!isCellActive(row, col)) return false;
+
+            const correct = getProduct(row, col);
+            if (value !== correct) {
+                // Неправильный ответ
+                errorCount++;
+                td.style.backgroundColor = '#ffe1de';
+                setTimeout(() => { td.style.backgroundColor = ''; }, 300);
+                statusMsg.textContent = `❌ Неверно! Для ${row+1}×${col+1} нужно ${correct}`;
+                statusMsg.style.color = '#b13e3e';
+                updateUI();
+                return false;
+            }
+
+            // Правильный ответ
+            gridData[row][col] = value;
+            td.textContent = value;
+            td.classList.add('filled');
+            td.classList.remove('highlight', 'row-highlight', 'col-highlight');
+
+            // Зеркальное заполнение
+            fillMirror(row, col, value);
+
+            updateUI();
+            return true;
+        }
+
+        // --- Панель ответов ---
         function renderAnswersPool() {
             poolEl.innerHTML = '';
             const allProducts = new Set();
-            for (let r = 0; r < SIZE; r++) {
-                for (let c = 0; c < SIZE; c++) {
-                    allProducts.add(getProduct(r, c));
-                }
+            const active = getActiveCells();
+            for (let { row, col } of active) {
+                allProducts.add(getProduct(row, col));
             }
             const sorted = Array.from(allProducts).sort((a, b) => a - b);
 
             for (let num of sorted) {
                 const span = document.createElement('span');
-                span.className = 'answer-tag';
+                span.className = 'answer-tag clickable';
                 span.textContent = num;
                 span.draggable = true;
                 span.dataset.value = num;
 
                 span.addEventListener('dragstart', handleDragStart);
                 span.addEventListener('dragend', handleDragEnd);
+                span.addEventListener('dblclick', handleDoubleClick);
 
                 poolEl.appendChild(span);
             }
@@ -474,6 +589,10 @@
                 const tr = document.createElement('tr');
                 const rowHeader = document.createElement('th');
                 rowHeader.textContent = r + 1;
+                // Если ячейка неактивна — затемняем заголовок
+                if (!isCellActive(r, 0)) {
+                    rowHeader.style.opacity = '0.4';
+                }
                 tr.appendChild(rowHeader);
 
                 for (let c = 0; c < SIZE; c++) {
@@ -481,6 +600,12 @@
                     td.dataset.row = r;
                     td.dataset.col = c;
                     td.classList.add('drop-zone');
+
+                    if (!isCellActive(r, c)) {
+                        td.style.opacity = '0.3';
+                        td.style.background = '#f0f2f5';
+                    }
+
                     const val = gridData[r][c];
                     if (val !== null) {
                         td.textContent = val;
@@ -544,6 +669,7 @@
             gameActive = false;
             startBtn.disabled = false;
             startBtn.textContent = '▶ Старт';
+            errorCount = 0;
 
             gridData = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
             seconds = 0;
@@ -553,23 +679,62 @@
             statusMsg.style.color = '#1d385a';
             clearRowColHighlight();
             document.querySelectorAll('.drop-zone.highlight').forEach(td => td.classList.remove('highlight'));
+            updateUI();
         }
 
         // --- Старт ---
         function startGame() {
             if (gameActive) return;
             if (isGridComplete()) {
-                statusMsg.textContent = 'Таблица уже заполнена! Нажмите «Сброс»';
+                statusMsg.textContent = 'Все ячейки уже заполнены! Нажмите «Сброс»';
                 return;
             }
+            // Обновляем сложность
+            maxFirstMultiplier = parseInt(difficultySelect.value, 10);
+            // Перестраиваем таблицу с новой сложностью
+            gridData = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+            errorCount = 0;
+            renderTable();
+
             resetTimer();
             startTimer();
             gameActive = true;
             startBtn.disabled = true;
             startBtn.textContent = '⏳ Идёт...';
-            statusMsg.textContent = 'Перетащите ответ в подсвеченную ячейку';
+            statusMsg.textContent = 'Перетащите или дважды кликните по числу';
             statusMsg.style.color = '#1d385a';
             highlightRandomEmpty();
+            updateUI();
+        }
+
+        // --- Двойной клик ---
+        function handleDoubleClick(e) {
+            if (!gameActive) return;
+            if (errorCount >= MAX_ERRORS) return;
+            if (isGridComplete()) return;
+
+            const el = e.target;
+            if (!el.classList.contains('answer-tag')) return;
+            const value = parseInt(el.dataset.value, 10);
+
+            // Ищем подсвеченную ячейку
+            const highlighted = document.querySelector('.drop-zone.highlight');
+            if (!highlighted) {
+                statusMsg.textContent = '❌ Нет подсвеченной ячейки!';
+                statusMsg.style.color = '#b13e3e';
+                return;
+            }
+
+            const row = parseInt(highlighted.dataset.row, 10);
+            const col = parseInt(highlighted.dataset.col, 10);
+
+            if (!isCellActive(row, col)) {
+                statusMsg.textContent = '❌ Эта ячейка неактивна!';
+                statusMsg.style.color = '#b13e3e';
+                return;
+            }
+
+            fillCell(row, col, value);
         }
 
         // --- Drag & Drop ---
@@ -577,7 +742,7 @@
         let draggedElement = null;
 
         function handleDragStart(e) {
-            if (!gameActive) {
+            if (!gameActive || errorCount >= MAX_ERRORS) {
                 e.preventDefault();
                 return false;
             }
@@ -608,6 +773,7 @@
             const td = e.target.closest('.drop-zone');
             if (!td || !gameActive) return;
             if (td.classList.contains('filled')) return;
+            if (!isCellActive(parseInt(td.dataset.row, 10), parseInt(td.dataset.col, 10))) return;
             td.classList.add('drag-over');
         }
 
@@ -623,10 +789,9 @@
             td.classList.remove('drag-over');
 
             if (td.classList.contains('filled')) return;
-
             const row = parseInt(td.dataset.row, 10);
             const col = parseInt(td.dataset.col, 10);
-            const correct = getProduct(row, col);
+            if (!isCellActive(row, col)) return;
 
             let value;
             if (draggedValue !== null) {
@@ -637,49 +802,35 @@
                 value = parseInt(raw, 10);
             }
 
-            if (value !== correct) {
-                td.style.backgroundColor = '#ffe1de';
-                setTimeout(() => { td.style.backgroundColor = ''; }, 300);
-                statusMsg.textContent = `❌ Неверно! Для ${row+1}×${col+1} нужно ${correct}`;
-                statusMsg.style.color = '#b13e3e';
-                return;
-            }
-
-            // --- Правильный ответ ---
-            gridData[row][col] = value;
-            td.textContent = value;
-            td.classList.add('filled');
-            td.classList.remove('highlight', 'row-highlight', 'col-highlight');
-
-            // Зеркальное заполнение
-            fillMirror(row, col, value);
-
+            fillCell(row, col, value);
             draggedValue = null;
             draggedElement = null;
-
-            updateUI();
-            highlightRandomEmpty();
-
-            if (isGridComplete()) {
-                stopTimer();
-                gameActive = false;
-                startBtn.disabled = true;
-                startBtn.textContent = '✅ Готово';
-                statusMsg.textContent = '🎉 Отлично! Таблица полностью заполнена!';
-                statusMsg.style.color = '#1a6b3c';
-                clearRowColHighlight();
-                document.querySelectorAll('.drop-zone.highlight').forEach(td => td.classList.remove('highlight'));
-            } else {
-                statusMsg.textContent = '✅ Верно! Продолжайте.';
-                statusMsg.style.color = '#1d385a';
-            }
         }
 
         // --- Инициализация ---
         function init() {
+            maxFirstMultiplier = parseInt(difficultySelect.value, 10);
             resetGame();
+
             startBtn.addEventListener('click', startGame);
             resetBtn.addEventListener('click', resetGame);
+
+            difficultySelect.addEventListener('change', function() {
+                if (!gameActive) {
+                    maxFirstMultiplier = parseInt(this.value, 10);
+                    gridData = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+                    errorCount = 0;
+                    renderTable();
+                    statusMsg.textContent = 'Сложность изменена. Нажмите «Старт»';
+                    statusMsg.style.color = '#1d385a';
+                } else {
+                    // Если игра активна, меняем сложность только после перезапуска
+                    statusMsg.textContent = 'Измените сложность до старта или нажмите «Сброс»';
+                    statusMsg.style.color = '#b13e3e';
+                    // Возвращаем предыдущее значение
+                    difficultySelect.value = maxFirstMultiplier;
+                }
+            });
         }
 
         init();
