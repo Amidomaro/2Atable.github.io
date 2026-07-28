@@ -736,6 +736,7 @@
         let maxFirstMultiplier = 10;
         let correctAnswers = 0;
         let sessionStartTime = null;
+        let gameFinished = false; // флаг, чтобы не сохранять дважды
 
         let players = [];
         let currentPlayerId = null;
@@ -796,8 +797,6 @@
             const total = getTotalCellsForDifficulty(difficulty);
             const key = `${playerName}_${difficulty}`;
             
-            // Всегда сохраняем новую запись, даже если она хуже
-            // Но если есть запись лучше, сохраняем лучшую
             if (rating[key]) {
                 const existing = rating[key];
                 const isBetter = (errors < existing.errors) || 
@@ -814,7 +813,6 @@
                         date: new Date().toLocaleString('ru-RU')
                     };
                 }
-                // Если не лучше — ничего не меняем
             } else {
                 rating[key] = {
                     player: playerName,
@@ -1200,6 +1198,9 @@
         }
 
         function finishGame() {
+            if (gameFinished) return;
+            gameFinished = true;
+            
             if (sessionStartTime) {
                 const time = formatTime(seconds);
                 const totalCells = getTotalActiveCells();
@@ -1238,11 +1239,13 @@
                 finishGame();
                 currentPlayerDisplay.innerHTML = `<span class="empty">🏆 Игра завершена!</span>`;
             } else if (errorCount >= MAX_ERRORS) {
-                statusMsg.textContent = `💥 Слишком много ошибок (${MAX_ERRORS}). Таблица сброшена!`;
+                statusMsg.textContent = `💥 Слишком много ошибок (${MAX_ERRORS}).`;
                 statusMsg.style.color = '#b13e3e';
                 
-                // Сохраняем результат даже при ошибках
-                finishGame();
+                // Сохраняем результат при ошибках
+                if (!gameFinished) {
+                    finishGame();
+                }
                 
                 // Завершаем игру
                 if (isTimerRunning) stopTimer();
@@ -1252,7 +1255,7 @@
                 
                 setTimeout(() => { 
                     resetGame();
-                }, 1500);
+                }, 2000);
             } else {
                 statusMsg.textContent = gameActive ? 'Перетащите или дважды кликните по числу' : 'Нажмите «Старт» для начала';
                 statusMsg.style.color = '#1d385a';
@@ -1479,6 +1482,7 @@
             stopTimer();
             isTimerRunning = false;
             gameActive = false;
+            gameFinished = false;
             startBtn.disabled = false;
             startBtn.textContent = '▶ Старт';
             errorCount = 0;
@@ -1520,6 +1524,7 @@
             sessionStartTime = new Date();
             usedPlayerIds = [];
             currentPlayerId = null;
+            gameFinished = false;
             renderTable();
 
             resetTimer();
